@@ -47,28 +47,7 @@ class ChronoGridGame:
         self.selection_background = None
 
         #Battle Field Background
-        attack_bg_path = os.path.join(script_dir, "assets/backgrounds/environment_forestbackground1-1.png")
         self.battle_attack_bg = None
-
-        if os.path.exists(attack_bg_path):
-            attack_img = pygame.image.load(attack_bg_path).convert()
-
-            scale = max(WIDTH / attack_img.get_width(),
-                        HEIGHT / attack_img.get_height())
-
-            new_width = int(attack_img.get_width() * scale)
-            new_height = int(attack_img.get_height() * scale)
-
-            attack_img = pygame.transform.scale(
-                attack_img, (new_width, new_height)
-            )
-
-            crop_x = (new_width - WIDTH) // 2
-            crop_y = (new_height - HEIGHT) // 2
-
-            self.battle_attack_bg = attack_img.subsurface(
-                pygame.Rect(crop_x, crop_y, WIDTH, HEIGHT)
-            ).copy()
 
         if os.path.exists(bg_path):
             bg_image = pygame.image.load(bg_path).convert()
@@ -136,8 +115,53 @@ class ChronoGridGame:
         self.undo_stack.clear()
         self.command_log = [f"[SYSTEM] Lumipat sa {theme['name']}!"]
 
+    def load_battle_background(self, map_id):
+        filename = BATTLE_BACKGROUND_FILES.get(map_id)
+
+        self.battle_attack_bg = None
+
+        if filename:
+            bg_path = os.path.join(BACKGROUNDS_DIR, filename)
+
+            if os.path.exists(bg_path):
+                bg_image = pygame.image.load(bg_path).convert()
+
+                scale = max(
+                    WIDTH / bg_image.get_width(),
+                    HEIGHT / bg_image.get_height()
+                )
+
+                new_width = int(bg_image.get_width() * scale)
+                new_height = int(bg_image.get_height() * scale)
+
+                bg_image = pygame.transform.scale(
+                    bg_image, (new_width, new_height)
+                )
+
+                crop_x = (new_width - WIDTH) // 2
+                crop_y = (new_height - HEIGHT) // 2
+
+                self.battle_attack_bg = bg_image.subsurface(
+                    pygame.Rect(crop_x, crop_y, WIDTH, HEIGHT)
+                ).copy()
+            else:
+                print(f"[WARNING] Battle background not found: {bg_path}")
+
+            # Heavy blur for Map 1 and Map 2
+            if map_id in (1, 2):
+                self.battle_attack_bg = pygame.transform.smoothscale(
+                    self.battle_attack_bg,
+                    (WIDTH // 30, HEIGHT // 30)
+                )
+
+                self.battle_attack_bg = pygame.transform.smoothscale(
+                    self.battle_attack_bg,
+                    (WIDTH, HEIGHT)
+                )
+
     def enter_battle_scene(self):
         self.game_state = "BATTLE"
+        self.load_battle_background(self.current_map_id)
         theme = MAP_THEMES[self.current_map_id]
         self.command_log.append(f"[BATTLE] Sagupaan laban sa {theme['enemy_name']}!")
 
@@ -159,6 +183,7 @@ class ChronoGridGame:
         self.enemy.pixel_y = 125
         self.enemy.target_pixel_x = self.enemy.pixel_x
         self.enemy.target_pixel_y = self.enemy.pixel_y
+        self.enemy.facing_row = 1  # Face left
 
         self.current_state = "PLAYER_TURN"
 
@@ -597,9 +622,10 @@ class ChronoGridGame:
         if self.battle_attack_bg:
             self.screen.blit(self.battle_attack_bg, (0, 0))
 
-        darken_overlay = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
-        darken_overlay.fill((0, 0, 0, 130))
-        self.screen.blit(darken_overlay, (0, 0))
+            # Dark fade filter
+            dark_overlay = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
+            dark_overlay.fill((0, 0, 0, 130))
+            self.screen.blit(dark_overlay, (0, 0))
 
         theme = MAP_THEMES[self.current_map_id]
 
@@ -609,13 +635,27 @@ class ChronoGridGame:
         title_surf = FONT_BOLD.render(f"🏟️ ARENA: {theme['name'].upper()} 🏟️", True, YELLOW)
         self.screen.blit(title_surf, (banner.centerx - title_surf.get_width() // 2, banner.y + 10))
 
-        p_platform = pygame.Rect(120, 390, 260, 90)
-        pygame.draw.ellipse(self.screen, (38, 105, 48), p_platform)
-        pygame.draw.ellipse(self.screen, (24, 72, 32), p_platform, 4)
+        # Standing circles based on the current map
+        platform_colors = {
+            1: ((38, 105, 48), (24, 72, 32)),  # Forest - Green
+            2: ((15, 45, 100), (5, 20, 55)),  # Dungeon - Purple
+            3: ((180, 65, 25), (100, 25, 10))  # Volcano - Orange-red
+        }
 
+        fill_color, border_color = platform_colors.get(
+            self.current_map_id,
+            ((38, 105, 48), (24, 72, 32))
+        )
+
+        # Player standing circle
+        p_platform = pygame.Rect(120, 390, 260, 90)
+        pygame.draw.ellipse(self.screen, fill_color, p_platform)
+        pygame.draw.ellipse(self.screen, border_color, p_platform, 4)
+
+        # Enemy standing circle
         e_platform = pygame.Rect(670, 210, 240, 80)
-        pygame.draw.ellipse(self.screen, (38, 105, 48), e_platform)
-        pygame.draw.ellipse(self.screen, (24, 72, 32), e_platform, 4)
+        pygame.draw.ellipse(self.screen, fill_color, e_platform)
+        pygame.draw.ellipse(self.screen, border_color, e_platform, 4)
 
         battle_sprite_size = (150, 150)
         for u in self.units:

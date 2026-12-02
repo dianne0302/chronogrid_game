@@ -6,6 +6,8 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 ASSETS_DIR = os.path.join(BASE_DIR, "assets")
 
+BACKGROUNDS_DIR = os.path.join(ASSETS_DIR, "backgrounds")
+
 CHARACTERS_DIR = os.path.join(ASSETS_DIR, "characters")
 
 # Initialize Pygame
@@ -102,6 +104,15 @@ MAP_THEMES = {
     }
 }
 
+# ==========================================
+# BATTLE FIELD MAP BG
+# ==========================================
+
+BATTLE_BACKGROUND_FILES = {
+    1: "enchanted_forest.png",
+    2: "shadow_dungeons.png",
+    3: "volcanic_realm.png"
+}
 
 # ==========================================
 # GAME FONTS
@@ -190,7 +201,7 @@ class BitmapFont:
         return result
 
 
-FONT = pygame.font.SysFont("georgia", 14)
+FONT = pygame.font.SysFont("georgia", 15)
 FONT_BOLD = pygame.font.SysFont("georgia", 15, bold=True)
 FONT_TITLE = BitmapFont(
     os.path.join(ASSETS_DIR, "fonts", "20240412fineFantasyStrategiesFont.png"),
